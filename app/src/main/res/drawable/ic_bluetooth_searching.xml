@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Outlined, weight 300. Apache License 2.0, (c) Google LLC.
+     Source: https://fonts.google.com/icons?icon.set=material-symbols&icon.style=outlined
+     Converted from the official 24px SVG; the 960-user-unit box is mapped onto a
+     24dp viewport by the group transform below. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="0.025"
+        android:scaleY="0.025"
+        android:translateY="24">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M376.16-93.85v-314l-194.01 194L140-256l224-224-224-224 42.15-42.15 194.01 194v-314h29.99L620.31-652l-172 172 172 172L406.15-93.85h-29.99Zm59.99-458.3L536-652l-99.85-98.62v198.47Zm0 342.77L536-308l-99.85-99.85v198.47Zm228.93-191.24L586.92-480l78.16-78.15q7.07 18.92 11.61 38.46 4.54 19.54 4.54 39.69t-4.35 40q-4.34 19.85-11.8 39.38Zm103.38 100.93L730-336.92q17.69-33.16 27.54-69.23 9.84-36.08 9.84-73.85 0-37.77-9.84-73.85-9.85-36.07-27.54-69.23l38.46-38.46q25.15 41.46 38.35 87.35Q820-528.31 820-480q0 48.31-13.19 93.88-13.2 45.58-38.35 86.43Z" />
+    </group>
+</vector>

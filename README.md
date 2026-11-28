@@ -1,0 +1,125 @@
+# MoisPano — 本地离线 360° 全景相机（去登录重构版）
+
+把「摩派 MoiSpano」（`com.deepai.moispano`）从一个需要联网登录、带云端 SDK 的商用相机 App，重构成一个**无账号、无网络、纯本地**的全景相机：直接接管原设备上的 DMD 原生拼接引擎，另配 OpenCV 作为第二套引擎，并用 Material 3 重写了全部界面。
+
+> **这不是官方版本，也与原厂无关。** 本项目复用从原应用提取的私有原生库 `libcorenew.so`，该库**不随仓库分发**（著作权归原权利人，未取得再分发授权）。构建前需从你自有的原厂 APK 中提取，见 [构建](#构建)。详见 [NOTICE.md](NOTICE.md)。
+
+![首页](docs/ui/01_首页.jpg)
+
+## 现状
+
+| 项 | 值 |
+|---|---|
+| 版本 | `1.8.30-bgstitch6`（versionCode 204） |
+| 包名 | `com.deepai.moispano`（必须与原包一致，`Core.init2` 内有包名校验） |
+| 架构 | 纯 Java，无 Kotlin；界面全部自绘（零 XML 布局） |
+| 最低 / 目标 SDK | 24 / 35 |
+| ABI | 仅 `arm64-v8a` |
+| 验证机型 | vivo V2425A（Android 15）、POCO 23049PCD8G |
+
+## 做了什么
+
+### 1. 摘掉登录与联网
+
+- 不声明 `INTERNET` 权限，不含登录、埋点、社区、分享、云同步 SDK。
+- 原版按账号 + 设备指纹校验，未登录只放行内窥模式。本项目改用原包名通过原生库的包名校验，全部功能在本地解锁。
+- 姿态门禁（原版要求手机按指定方向摆放才允许拍摄）已被拆解，判断逻辑保留在文档里但不再拦截。
+
+### 2. 双拼接引擎
+
+| 引擎 | 实现 | 输出 | 耗时 |
+|---|---|---|---|
+| DMD 原生 | 复用 `libcorenew.so`，经最小 JNI 壳调用 | 4096×2048 | 1.1–1.6 s |
+| OpenCV | ORB + 单应 + 分块累加 | 三档 2:1 精确 | 6–29 s |
+
+画质三档全部**精确 2:1**：`standard 2048×1024` / `high 4096×2048` / `ultra 6144×3072`。等距柱状投影 2:1 是格式定义，因此不裁边、不做二次旋转。
+
+### 3. DMD 垂直视野修复
+
+原版基线只有 46.1° 垂直 FOV（成片有效带 25.6%），修复后为 61.6–62.1°（34.5%）。
+
+根因不在 `f35`、不在 `span`、不在 `genEqui` 宽度，而在 yaw 的取法：`yaw1 = sensorYaw; yaw2 = sensorYaw + nativeSpan` 会让引擎的帧挤在一起，垂直视野由「挤在一起 → 需要放大撑开」决定。改为直接取 native 积分器的 `gety1()/gety2()` 后恢复正常。完整 A/B 记录与九条已排除的死路见 [docs/analysis/DMD根因与标定可行性_v1.8.4.md](docs/analysis/DMD根因与标定可行性_v1.8.4.md)。
+
+### 4. 后台拼接
+
+前台 Service + 静态队列 + `PARTIAL_WAKE_LOCK`，Activity 只持有 UI 绑定。按 HOME 键退到后台后拼接继续，回到前台自动取回结果并打开查看器。
+
+实测结论（vivo Funtouch）：**数据安全成立，后台速度受 ROM 管控。** freezer 在退后台 5 秒后冻结进程（`fg_to_bg_fgs_grace_duration=5000` + `use_freezer=true`），前台服务与 wakelock 都无法阻止，`dumpsys` 里能看到 wakelock 被 `mIsFrozen` 主动禁用。冻结期间 CPU 一字不动，但帧不丢；回前台解冻后继续跑完。详见 [docs/进度.md](docs/进度.md)。
+
+### 5. 界面重构
+
+按 Material 3 规范逐条校准（用本地 MD3 知识库作标尺），四页结构：首页 / 拍摄 / 作品 / 设置。作品页为双视图 + 双胶囊筛选；曝光锁在实拍生效。
+
+| 云台页 | 参数半屏 |
+|---|---|
+| ![云台](docs/ui/03_云台.jpg) | ![参数](docs/ui/06_参数半屏.jpg) |
+
+### 6. TL-6A 云台接入
+
+按设备名扫描 BLE（服务 `1910`，命令 `fff1`，状态 `fff4`），17 字节命令帧驱动步进，`01` 运动中 / `02` 到位后才允许拍下一张。协议细节见 [docs/analysis/云台蓝牙协议逆向分析.md](docs/analysis/云台蓝牙协议逆向分析.md)。
+
+## 构建
+
+要求 JDK 17、Android SDK 35、Build Tools 35.0.0。
+
+**第 1 步：把原厂私有库放到位**（仓库不含此文件，必须自己生成）
+
+```bash
+# 指向你自己持有的原厂 APK（com.deepai.moispano）
+python tools/extract_libcorenew.py <你的原厂.apk>
+# 输出 app/src/main/jniLibs/arm64-v8a/libcorenew.so
+# 脚本会校验原版 sha256 并打上 6 字节补丁，结果 sha256 = bef115f6…9d8a75
+```
+
+**第 2 步：构建**
+
+```bash
+# Windows（本机实测命令）
+set JAVA_HOME=<jdk-17 路径>
+gradlew.bat assembleDebug --rerun-tasks
+```
+
+> 改了 Java 源码后必须加 `--rerun-tasks`，否则 Gradle 的增量编译会漏掉改动（本项目踩过）。
+
+单元测试：
+
+```bash
+gradlew.bat testDebugUnitTest
+```
+
+`local.properties` 不入库，请按本机 SDK 路径自行创建。
+
+## 已知边界
+
+- **只支持此设备族**：DMD 引擎是原厂为特定机型编的 arm64 私有库，相机 id、focal35、FOV 都在 V2425A / POCO 上标定。换机型需要重新校准 `Camera2Controller.getHorizontalFovDegrees()`。
+- **垂直视野仍差 13.7°**：要到 75° 需要一个 `.mak` 或引擎内部标定，当前没有。追剩下的视野属于未完成项。
+- **后台拼接速度不可控**：见上，是 ROM 行为，App 侧绕不过。
+- **近物视差双影**：云台旋转轴未穿过镜头光心，近物双影是硬件来源，软件只能减轻。
+- **debug 签名**：不是应用商店发布包。
+
+## 仓库结构
+
+```
+app/                     应用模块（44 个 Java 文件，全部自绘 UI）
+  src/main/jniLibs/      需自行生成 libcorenew.so（不随仓库分发，见 NOTICE.md）
+docs/analysis/           逆向与调参报告：DMD 根因、云台协议、UI 校准、取证
+docs/ui/                 界面截图
+tools/extract_libcorenew.py  从自有原厂 APK 提取并修补原生库
+tools/patch/             开发期一次性补丁脚本（保留作历史记录）
+```
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/进度.md](docs/进度.md) | 最新进度、后台拼接实测、DMD 视野校准全过程 |
+| [DMD根因与标定可行性](docs/analysis/DMD根因与标定可行性_v1.8.4.md) | 垂直视野根因 + 九条已排除死路 |
+| [DMD为什么调不动_复盘](docs/analysis/DMD为什么调不动_复盘_20261127.md) | 跨版本复盘 |
+| [云台蓝牙协议逆向分析](docs/analysis/云台蓝牙协议逆向分析.md) | TL-6A 帧格式与 GATT |
+| [姿态门禁逆向定论](docs/analysis/姿态门禁逆向定论.md) | 原版门禁如何拆 |
+| [libcorenew_复用可行性](docs/analysis/libcorenew_复用可行性_取证报告.md) | 原生库取证 |
+| [UI重构说明_v1.4.0_液态玻璃](docs/analysis/UI重构说明_v1.4.0_液态玻璃.md) | 界面设计与材质分工 |
+
+## 许可
+
+自有代码 MIT，第三方组件与原生库的权利归各自权利人。见 [NOTICE.md](NOTICE.md)。
