@@ -29,10 +29,10 @@
 
 ### 2. 双拼接引擎
 
-| 引擎 | 实现 | 输出 | 耗时 |
+| 引擎 | 实现 | 输出 | 耗时（前台实测） |
 |---|---|---|---|
-| DMD 原生 | 复用 `libcorenew.so`，经最小 JNI 壳调用 | 4096×2048 | 1.1–1.6 s |
-| OpenCV | ORB + 单应 + 分块累加 | 三档 2:1 精确 | 6–29 s |
+| DMD 原生 | 复用 `libcorenew.so`，经最小 JNI 壳调用 | 4096×2048 | 1.4–1.6 s |
+| OpenCV | ORB + 单应 + 分块累加 | 三档 2:1 精确 | standard ~6 s / high ~9 s / ultra ~6 s |
 
 画质三档全部**精确 2:1**：`standard 2048×1024` / `high 4096×2048` / `ultra 6144×3072`。等距柱状投影 2:1 是格式定义，因此不裁边、不做二次旋转。
 
@@ -100,17 +100,16 @@ gradlew.bat testDebugUnitTest
 - **垂直视野仍差 13.7°**：要到 75° 需要一个 `.mak` 或引擎内部标定，当前没有。追剩下的视野属于未完成项。
 - **后台拼接速度不可控**：见上，是 ROM 行为，App 侧绕不过。
 - **近物视差双影**：云台旋转轴未穿过镜头光心，近物双影是硬件来源，软件只能减轻。
-- **debug 签名**：不是应用商店发布包。
+- **debug 签名**：用 Android 通用调试证书签名（`CN=Android Debug`），带 `DEBUGGABLE` 标志。不用私钥是刻意选择——任何人都能验证 APK 与源码的对应关系，但**不该上架应用商店**。
 
 ## 仓库结构
 
 ```
 app/                     应用模块（44 个 Java 文件，全部自绘 UI）
-  src/main/jniLibs/      需自行生成 libcorenew.so（不随仓库分发，见 NOTICE.md）
+  src/main/jniLibs/      libcorenew.so（原厂私有库，已随仓库提供，见 NOTICE.md）
 docs/analysis/           逆向与调参报告：DMD 根因、云台协议、UI 校准、取证
-docs/ui/                 界面截图
-tools/extract_libcorenew.py  从自有原厂 APK 提取并修补原生库
-tools/patch/             开发期一次性补丁脚本（保留作历史记录）
+docs/ui/                 界面截图（当前版本 v1.8.30）
+tools/extract_libcorenew.py  从自有原厂 APK 复现原生库（可选，仓库已含成品）
 ```
 
 ## 文档索引
@@ -123,7 +122,7 @@ tools/patch/             开发期一次性补丁脚本（保留作历史记录�
 | [云台蓝牙协议逆向分析](docs/analysis/云台蓝牙协议逆向分析.md) | TL-6A 帧格式与 GATT |
 | [姿态门禁逆向定论](docs/analysis/姿态门禁逆向定论.md) | 原版门禁如何拆 |
 | [libcorenew_复用可行性](docs/analysis/libcorenew_复用可行性_取证报告.md) | 原生库取证 |
-| [UI重构说明_v1.4.0_液态玻璃](docs/analysis/UI重构说明_v1.4.0_液态玻璃.md) | 界面设计与材质分工 |
+| [UI重构说明_v1.4.0_液态玻璃](docs/analysis/UI重构说明_v1.4.0_液态玻璃.md) | 历史文档：v1.4.x 深色液态玻璃的材质分工。当前版本已改为浅色 Material 3 单皮肤，仅作演进记录 |
 
 ## 许可
 
