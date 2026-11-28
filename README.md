@@ -4,7 +4,7 @@
 
 `Android 7.0+` · `arm64-v8a` · `纯 Java` · `无 INTERNET 权限` · `全部界面自绘`
 
-> **这不是官方版本，也与原厂无关。** 本项目复用从原应用提取的私有原生库 `libcorenew.so`，该库**不随仓库分发**（著作权归原权利人，未取得再分发授权）。构建前需从你自有的原厂 APK 中提取，见 [构建](#构建)。详见 [NOTICE.md](NOTICE.md)。
+> **这不是官方版本，也与原厂无关。** 本项目包含从原应用提取的私有原生库 `libcorenew.so`（`app/src/main/jniLibs/arm64-v8a/`），其著作权归原权利人，**未取得再分发授权**。详见 [NOTICE.md](NOTICE.md)。
 
 ![首页](docs/ui/01_首页.jpg)
 
@@ -66,24 +66,15 @@
 
 ## 构建
 
-要求 JDK 17、Android SDK 35、Build Tools 35.0.0。
-
-**第 1 步：把原厂私有库放到位**（仓库不含此文件，必须自己生成）
-
-```bash
-# 指向你自己持有的原厂 APK（com.deepai.moispano）
-python tools/extract_libcorenew.py <你的原厂.apk>
-# 输出 app/src/main/jniLibs/arm64-v8a/libcorenew.so
-# 脚本会校验原版 sha256 并打上 6 字节补丁，结果 sha256 = bef115f6…9d8a75
-```
-
-**第 2 步：构建**
+要求 JDK 17、Android SDK 35、Build Tools 35.0.0。仓库已包含 `libcorenew.so`，克隆后可直接构建。
 
 ```bash
 # Windows（本机实测命令）
 set JAVA_HOME=<jdk-17 路径>
 gradlew.bat assembleDebug --rerun-tasks
 ```
+
+产物：`app/build/outputs/apk/debug/app-debug.apk`（约 39 MB，含 OpenCV 全 ABI）。
 
 > 改了 Java 源码后必须加 `--rerun-tasks`，否则 Gradle 的增量编译会漏掉改动（本项目踩过）。
 
@@ -94,6 +85,14 @@ gradlew.bat testDebugUnitTest
 ```
 
 `local.properties` 不入库，请按本机 SDK 路径自行创建。
+
+> **注意 `assembleRelease` 会丢 `libcorenew.so`。** Gradle 的 `stripReleaseDebugSymbols` 处理该库时静默失败并丢弃文件，产出的 release APK 缺 DMD 引擎。当前请用 `assembleDebug`，或自行对 unsigned release APK 手动签名（同样需先确认 `.so` 在包内，`unzip -l` 可查）。
+
+### 直接安装
+
+[Releases](https://github.com/18-boop/MoiSpano-Local/releases) 提供已签名 APK，覆盖安装即可：**包名 `com.deepai.moispano` 与原版一致**，替换原厂 App；已装本项目旧版的直接覆盖，不丢数据。
+
+签名证书为 Android 公共调试证书（DN `CN=Android Debug`，SHA-256 `8bb5bef0…6621`），因此该 APK 带 `DEBUGGABLE` 标志。这是刻意选择——不引入私钥，任何人都能验证产物来自这份源码。
 
 ## 已知边界
 

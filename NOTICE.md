@@ -2,24 +2,21 @@
 
 本项目不是「摩派 / MoiSpano / Dermandar / DMD」官方软件，与原权利人没有任何隶属或授权关系。它是一个面向自有设备的本地改造版本。
 
-## 1. 原厂私有原生库 `libcorenew.so`（本项目**不包含**）
+## 1. 原厂私有原生库 `libcorenew.so`（本项目**包含**）
 
 | 项 | 值 |
 |---|---|
-| 是否随仓库分发 | **否**。仓库内无此文件，`.gitignore` 已排除 |
-| 原路径 | `app/src/main/jniLibs/arm64-v8a/libcorenew.so` |
+| 是否随仓库分发 | **是**，路径 `app/src/main/jniLibs/arm64-v8a/libcorenew.so` |
 | 大小 | 3,770,144 B |
+| SHA-256（仓库内版本） | `bef115f6ac5735bf6194f7d66ae8084b33da31da0bdc90ae141949e31e9d8a75` |
+| SHA-256（原厂未改动版） | `e01451a2…fa2c6` |
 | 来源 | 从自有设备上 `com.deepai.moispano` 安装包中提取 |
 | 权利归属 | 归原权利人（Dermandar 及其许可方）所有 |
 | 授权状态 | **未取得再分发授权** |
 
-**本仓库不承载、不再分发该二进制。** 构建时需由使用者从**自己持有**的原厂 APK 中提取，方法见 `tools/extract_libcorenew.py`：
+**这是明知风险下的取舍。** 该库是上述 App 的核心拼接引擎，不含它项目无法运行，因此本项目选择随仓库一并提供，而非要求使用者自行提取。若权利人提出异议，本项目将立即移除（见下文处理方式）。
 
-```bash
-python tools/extract_libcorenew.py <你的原厂.apk>
-```
-
-脚本在你的机器上完成提取与修补，不联网、不下载。是否拥有该 APK 的合法使用权，由使用者自行负责。
+如需自行复现，可用 `python tools/extract_libcorenew.py <你的原厂.apk>` 在本机提取并打补丁，输出与仓库内的字节完全一致；脚本不联网、不下载。
 
 该库在本项目中仅以原样二进制形式被加载调用，未做反编译重建。为使它在修改过的环境下可运行，做了两处**最小二进制修补**：把 `fram::blend` 与 `pano::finishShot` 内的两段纯调试转储分支改为无条件跳转（原代码 `fopen` 失败后仍调用 `fprintf/fwrite`，触发 `FORTIFY: null FILE*` → SIGABRT）。共 6 字节，文件长度不变，未修改任何算法逻辑。取证报告见 `docs/analysis/libcorenew_复用可行性_取证报告.md`。
 

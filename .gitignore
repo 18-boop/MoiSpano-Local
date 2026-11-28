@@ -27,11 +27,8 @@ signing.properties
 *.log
 *.hprof
 
-# 原厂私有二进制：绝不入库，由 tools/extract_libcorenew.py 在本机生成
-app/src/main/jniLibs/**/*.so
-
-# 开发期一次性补丁脚本（含本机绝对路径，不入库）
-tools/patch/
-
 # 界面截图旧版本备份
 docs/ui/_old/
+
+# 开发期一次性补丁脚本（写死本机绝对路径，不入库）
+tools/patch/
