@@ -1,8 +1,12 @@
 # 图标资源来源与许可
 
+## 启动图标 `ic_launcher.xml`
+
+本项目自绘，不含任何第三方资源：108×108 视口，深色底（`#101419`）+ 青色（`#55D6BE`）经纬线圆 + 白色定位点（`#F4F7F6`），纯 `<path>` 矢量，无位图、无外部素材。随本项目自有代码一同按 MIT 许可发布。
+
 ## Material Symbols Outlined
 
-`app/src/main/res/drawable/ic_*.xml` 中除 `ic_launcher.xml` 外的全部文件，
+`app/src/main/res/drawable/ic_*.xml` 中除 `ic_launcher.xml` 外的全部文件（共 38 个），
 均转自 Google 官方图标集 **Material Symbols Outlined**（weight 300）。
 
 - 项目主页：https://fonts.google.com/icons
