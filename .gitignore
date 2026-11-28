@@ -32,3 +32,6 @@ app/src/main/jniLibs/**/*.so
 
 # 开发期一次性补丁脚本（含本机绝对路径，不入库）
 tools/patch/
+
+# 界面截图旧版本备份
+docs/ui/_old/
